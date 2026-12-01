@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+
+  --color-navy: #122238;
+  --color-navy-dark: #0D1B2A;
+  --color-coral: #E05A3A;
+  --color-coral-hover: #C94A2C;
+  --color-cream: #F6F2EC;
+  --color-card-tint: #FBF9F6;
+  --color-border-warm: #EDE6DC;
+  --color-slate-body: #526071;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color: #122238;
+  }
+
+  .font-editorial {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+  }
+}
