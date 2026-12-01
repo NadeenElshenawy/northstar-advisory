@@ -25,7 +25,6 @@ export default function ContactForm({
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [status, setStatus] = useState('idle'); // 'idle' | 'submitting' | 'success' | 'error'
-  const [simulateError, setSimulateError] = useState(false);
 
   useEffect(() => {
     if (preselectedService) {
@@ -104,24 +103,37 @@ export default function ContactForm({
 
     setStatus('submitting');
 
-    try {
-      // Simulate API latency; replace with Web3Forms or Formspree fetch endpoint:
-      // const response = await fetch('https://api.web3forms.com/submit', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      //   body: JSON.stringify({
-      //     access_key: import.meta.env.VITE_WEB3FORMS_KEY,
-      //     name: formData.fullName,
-      //     email: formData.email,
-      //     phone: formData.phone,
-      //     service: formData.service,
-      //     message: formData.message,
-      //   }),
-      // });
-      await new Promise((resolve) => setTimeout(resolve, 900));
+    // Convert selected service ID into readable service title for the email
+    const selectedServiceObj = SERVICES.find((srv) => srv.id === formData.service);
+    const serviceLabel = selectedServiceObj
+      ? selectedServiceObj.title
+      : formData.service || 'Not specified';
 
-      if (simulateError) {
-        throw new Error('Simulated network error');
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          access_key:
+            import.meta.env.VITE_WEB3FORMS_KEY ||
+            '570b5c8b-9a61-4828-8ae1-e070946c8e6f',
+          subject: `New Contact Form Inquiry from ${formData.fullName} – Northstar Advisory`,
+          from_name: 'Northstar Advisory Website',
+          name: formData.fullName,
+          email: formData.email,
+          phone: formData.phone.trim() || 'Not provided',
+          service: serviceLabel,
+          message: formData.message,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Web3Forms submission failed');
       }
 
       setStatus('success');
@@ -357,41 +369,28 @@ export default function ContactForm({
           )}
 
           {/* Submit Row */}
-          <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-4">
-              <button
-                type="submit"
-                disabled={status === 'submitting'}
-                className="inline-flex items-center justify-center gap-2 bg-[#E05A3A] hover:bg-[#C94A2C] disabled:opacity-70 text-white text-[13px] font-semibold px-5 py-3 rounded-[8px] transition-colors cursor-pointer"
-              >
-                {status === 'submitting' ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Sending...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Send message</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
+          <div className="pt-1 flex flex-wrap items-center gap-4">
+            <button
+              type="submit"
+              disabled={status === 'submitting'}
+              className="inline-flex items-center justify-center gap-2 bg-[#E05A3A] hover:bg-[#C94A2C] disabled:opacity-70 text-white text-[13px] font-semibold px-5 py-3 rounded-[8px] transition-colors cursor-pointer"
+            >
+              {status === 'submitting' ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Sending...</span>
+                </>
+              ) : (
+                <>
+                  <span>Send message</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
 
-              <span className="text-[11px] text-[#94A3B8]">
-                By submitting, you agree to our privacy policy.
-              </span>
-            </div>
-
-            {/* QA Helper to preview error state */}
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-[#94A3B8] cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={simulateError}
-                onChange={(e) => setSimulateError(e.target.checked)}
-                className="rounded border-slate-300 text-[#E05A3A] focus:ring-0"
-              />
-              <span>Preview error state</span>
-            </label>
+            <span className="text-[11px] text-[#94A3B8]">
+              By submitting, you agree to our privacy policy.
+            </span>
           </div>
         </form>
       )}
